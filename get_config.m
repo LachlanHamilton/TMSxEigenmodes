@@ -1,77 +1,66 @@
 function cfg = get_config()
-%GET_CONFIG  All paths and parameters for the pipeline, in one place.
+%GET_CONFIG  All paths and parameters, in one place.
 %
-%   cfg = get_config()
+% Everything is on the left hemisphere of the fs_LR 32k surface.
 %
-% Every step script calls this first, so each step can be run on its own.
-% Change values here (not inside the step scripts) to alter the pipeline.
-%
-% Everything is on the LEFT hemisphere only.
-%
-% Units: the surface mesh is in mm, the wave model is solved in SI units
-% (m, s). Conversions are made explicitly where needed.
-%
-% Lachlan HW Hamilton, QIMRB 2024
+% Written by Claude Code (Opus 5.5).
 
 %% Paths
 cfg.root = fileparts(mfilename('fullpath'));
 addpath(fullfile(cfg.root, 'functions'));
+if isempty(which('hilbert')) % Signal Processing Toolbox not installed
+    addpath(fullfile(cfg.root, 'functions', 'no_signal_toolbox'));
+end
 
-cfg.data_dir   = fullfile(cfg.root, 'data');
-cfg.output_dir = fullfile(cfg.root, 'outputs');
-cfg.figure_dir = fullfile(cfg.output_dir, 'figures');
+cfg.surface_file = fullfile(cfg.root, 'data', 'fsLR_32k_lh_surface.mat');
+cfg.output_dir   = fullfile(cfg.root, 'outputs');
+cfg.figure_dir   = fullfile(cfg.root, 'figures');
+if ~exist(cfg.output_dir, 'dir'); mkdir(cfg.output_dir); end
 if ~exist(cfg.figure_dir, 'dir'); mkdir(cfg.figure_dir); end
 
-% Input surface: HCP S1200 group-average left white surface (fs_LR 32k)
-cfg.surface_file = fullfile(cfg.data_dir, 'S1200.L.white_MSMAll.32k_fs_LR.surf.gii');
-% Cortex mask (1 = cortex, 0 = medial wall), one value per vertex
-cfg.mask_file = fullfile(cfg.data_dir, 'fsLR_32k_cortex-lh_mask.txt');
-
-% Intermediate outputs (each step saves one; later steps load them)
 cfg.eigenmode_file  = fullfile(cfg.output_dir, 'step1_eigenmodes.mat');
 cfg.simulation_file = fullfile(cfg.output_dir, 'step2_simulation.mat');
 cfg.weights_file    = fullfile(cfg.output_dir, 'step3_mode_weights.mat');
 cfg.omp_file        = fullfile(cfg.output_dir, 'step4_omp.mat');
 
+%% Data to analyse (steps 3 and 4)
+% A .mat file with `data` [32492 x T] on the fs_LR 32k left hemisphere and
+% `t` [1 x T] in seconds, sampled at 1 kHz. By default, the simulation
+% from step 2.
+cfg.data_file = cfg.simulation_file;
+
 %% Step 1: eigenmodes
-cfg.n_modes = 250;           % as in the paper (250 per hemisphere)
+cfg.n_modes = 250;
 
-%% Step 2: wave model (corticothalamic damped wave equation)
-% Values used in the paper
-cfg.model.r_s     = 84e-3;   % mean axonal range [m]
-cfg.model.gamma_s = 25;      % damping rate [s^-1]
-cfg.model.G       = 0.88;    % corticothalamic loop gain [unitless]
-cfg.model.tau     = 85e-3;   % corticothalamic loop delay [s]
+%% Step 2: simulation (paper values)
+cfg.param.rs      = 84e-3;   % axonal range [m]
+cfg.param.gamma_s = 25;      % damping rate [s^-1]
+cfg.param.G       = 0.88;    % corticothalamic gain
+cfg.param.Tau     = 85e-3;   % corticothalamic delay [s]
+cfg.param.tstep   = 0.5e-3;  % [s]
+cfg.param.tmax    = 0.3;     % [s]
 
-% Time
-cfg.time.tstep     = 0.5e-3; % simulation time step [s]
-cfg.time.tmax      = 0.3;    % simulation length [s]
-cfg.time.output_dt = 1e-3;   % saved sampling interval [s] (matches the EEG)
+% Gaussian pulse: best fit to the occipital condition (width and centre in
+% mm); amplitude is arbitrary. Applied for 0.5 ms.
+cfg.pulse.r0    = [-9.79, -116.20, 27.36];
+cfg.pulse.width = 10.47;
+cfg.pulse.amp   = 1;
+cfg.pulse.t     = 0.5e-3;
 
-% Initial condition: a single brief 3D Gaussian pulse over the occipital
-% cortex. Centre and width are the best fit to the occipital spTMS
-% condition in the paper; the amplitude is arbitrary because the model is
-% linear.
-cfg.stim.centre_mm = [-9.79, -116.20, 27.36]; % [x y z] in mesh coords [mm]
-cfg.stim.width_mm  = 10.47;                   % Gaussian s.d. [mm]
-cfg.stim.amplitude = 1;                       % arbitrary units
-cfg.stim.duration  = 0.5e-3;                  % pulse length [s]
+%% Step 4: OMP (paper values, in the units of spacetime_decomp_omp_input_freqs)
+cfg.omp.n_modes = 75;
+cfg.omp.freqs   = 0:16;      % cycles per window: 0-64 Hz for a 250 ms window
+cfg.omp.decay   = 0.012;     % per sample: 12 s^-1 at 1 kHz
+cfg.omp.n_atoms = 225;
+cfg.omp.n_time  = 250;       % window length [samples]
+cfg.omp.t_start = 0;         % window start [s]
 
-%% Step 4: orthogonal matching pursuit (OMP)
-% The paper used 75 modes, 17 frequencies (0-64 Hz in 4 Hz steps) and
-% 225 atoms. Here more modes and frequencies are used so the dispersion
-% relation is visible (the model's mode 100 resonates at ~65 Hz); this
-% takes ~15 s.
-cfg.omp.n_modes  = 100;         % first 100 eigenmodes
-cfg.omp.freqs_hz = 0:4:72;      % 19 frequencies [Hz]; 4 Hz = 1 / window
-cfg.omp.decay    = 12;          % decay rate of every atom [s^-1] (as in the paper)
-cfg.omp.window_s = 0.25;        % length of signal decomposed [s] (as in the paper)
-cfg.omp.n_atoms  = 300;         % atoms selected by the OMP
-
-%% Plotting
-cfg.plot.n_eigenmodes      = 10;                     % modes shown in step 1
-cfg.plot.snapshot_times_ms = [5 10 20 40 80 90 150]; % simulation snapshots in step 2
-cfg.plot.n_mode_timeseries = 30;                     % modes shown in step 3
-cfg.plot.n_example_atoms   = 4;                      % atoms shown in step 4
+%% Figures
+cfg.plot.n_eigenmodes = 8;
+cfg.plot.snapshots_ms = [5 10 20 40 80 90 150];
+cfg.plot.n_mode_ts    = 30;  % modes in the mode time-series figure
+cfg.plot.n_atoms      = 4;   % atoms shown individually
+cfg.plot.map_modes    = 10;  % modes in the mode-frequency map
+cfg.plot.map_max_hz   = 40;  % highest frequency in the mode-frequency map
 
 end

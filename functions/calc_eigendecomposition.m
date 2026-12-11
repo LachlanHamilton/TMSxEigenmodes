@@ -1,25 +1,43 @@
-function coeffs = calc_eigendecomposition(data, eigenmodes)
-%CALC_EIGENDECOMPOSITION  Project data onto eigenmodes (least squares).
+function coeffs = calc_eigendecomposition(data, eigenvectors, method)
+% calc_eigendecomposition.m
 %
-%   coeffs = calc_eigendecomposition(data, eigenmodes)
+% Decompose data using eigenvectors and calculate the coefficient of 
+% contribution of each vector
 %
-% Finds the mode weights a that best reconstruct the data, data ~ M*a,
-% in the least-squares sense:
-%       a = (M'M)^-1 M' data
-% This is the Moore-Penrose pseudo-inverse. For orthonormal modes M'M = I
-% and this reduces to a = M' data, but the general form is used so that it
-% also works if the modes are not exactly orthonormal (e.g. after masking
-% or sub-sampling vertices).
-%
-% Inputs:
-%   data       - [V x T] data, V vertices by T time points (or maps)
-%   eigenmodes - [V x N] eigenmodes
-% Output:
-%   coeffs     - [N x T] mode weights a_mu(t)
+% Inputs: data         : data [MxP]
+%                        M = number of points, P = number of independent data
+%         eigenvectors : eigenvectors [MxN]
+%                        M = number of points, N = number of eigenvectors
+%         method       : type of calculation
+%                        'matrix', 'matrix_separate', 'regression'
+% Output: coeffs       : coefficient values [NxP]
 %
 % Original: James Pang, Monash University, 2022
-% Simplified (matrix method only): Lachlan HW Hamilton, QIMRB 2024
 
-coeffs = (eigenmodes.' * eigenmodes) \ (eigenmodes.' * data);
+%%
 
+[M,P] = size(data);
+[~,N] = size(eigenvectors);
+
+if nargin<3
+    method = 'matrix';
+end
+
+switch method
+    case 'matrix'
+        coeffs = (eigenvectors.'*eigenvectors)\(eigenvectors.'*data);
+    case 'matrix_separate'
+        coeffs = zeros(N,P);
+        
+        for p = 1:P
+            coeffs(:,p) = (eigenvectors.'*eigenvectors)\(eigenvectors.'*data(:,p));
+        end
+    case 'regression'
+        coeffs = zeros(N,P);
+        
+        for p = 1:P
+            coeffs(:,p) = regress(data(:,p), eigenvectors);
+        end
+end
+    
 end

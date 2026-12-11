@@ -14,7 +14,7 @@ function h = plot_brain_surface(mesh, values, view_name, clim_max)
 % Output:
 %   h         - handle to the patch object
 %
-% Lachlan HW Hamilton, QIMRB 2024
+% Written by Claude Code (Opus 5.5).
 
 if nargin < 4 || isempty(clim_max); clim_max = max(abs(values(:))); end
 

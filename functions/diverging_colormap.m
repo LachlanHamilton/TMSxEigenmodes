@@ -6,7 +6,7 @@ function cmap = diverging_colormap(n)
 % Negative values are blue, zero is white, positive values are red.
 % Replaces cbrewer('div','RdBu',...) so that no external package is needed.
 %
-% Lachlan HW Hamilton, QIMRB 2024
+% Written by Claude Code (Opus 5.5).
 
 if nargin < 1; n = 256; end
 

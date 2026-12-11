@@ -1,62 +1,103 @@
-%% STEP 4: Orthogonal matching pursuit (OMP) on the mode time-series
+%% STEP 4: OMP of the mode time-series (as in run_omp_parallel.m)
+% Saves outputs/step4_omp.mat and figures/step4_omp_atoms.png,
+% figures/step4_omp_map.png, figures/step4_omp_dispersion.png
 %
-% Decomposes the eigenmode time-series from step 3 into a sparse set of
-% "atoms": each atom is one eigenmode oscillating at one frequency with a
-% fixed decay. OMP greedily picks the atoms that explain the most signal,
-% giving a mode-by-frequency description of the response. Plotting each
-% atom's frequency against its mode's wavenumber shows the dispersion
-% relation of the waves.
-%
-% Settings are in get_config.m (cfg.omp).
-%
-% Requires: outputs/step1_eigenmodes.mat, outputs/step3_mode_weights.mat
-% Saves:    outputs/step4_omp.mat
-%             omp_result  struct from omp_mode_frequency.m
-%             mode_ts     [N x T] the mode time-series that was decomposed
-%             freqs_hz    atom frequencies [Hz]
-%             t_ms        [1 x T] time [ms]
-% Figures:  outputs/figures/step4_omp_atoms.png
-%           outputs/figures/step4_omp_mode_frequency.png
-%           outputs/figures/step4_omp_dispersion.png
-%
-% Lachlan HW Hamilton, QIMRB 2024
+% Written by Claude Code (Opus 5.5).
 
 cfg = get_config();
 opt = cfg.omp;
-
-%% Load the mode time-series
-if ~exist(cfg.weights_file, 'file')
-    error('Step 4 needs %s. Run step3_mode_decomposition.m first.', cfg.weights_file);
-end
+load(cfg.eigenmode_file, 'eigenmodes', 'eigenvalues', 'mesh');
 load(cfg.weights_file, 'mode_weights', 't');
-load(cfg.eigenmode_file, 'surf', 'eigenmodes', 'eigenvalues');
 
+% OMP window
 dt = t(2) - t(1);
-n_t = round(opt.window_s / dt);
-mode_ts = mode_weights(1:opt.n_modes, 1:n_t);
-t_ms = t(1:n_t) * 1e3;
-freqs_hz = opt.freqs_hz;
+i0 = find(t >= opt.t_start, 1);
+mode_ts = mode_weights(1:opt.n_modes, i0:(i0 + opt.n_time - 1));
+t_ms = (0:opt.n_time-1) * dt * 1e3;
 
-%% Run OMP
-fprintf('Step 4: OMP with %d modes x %d frequencies, selecting %d atoms...\n', ...
-    opt.n_modes, numel(freqs_hz), opt.n_atoms);
-tic
-omp_result = omp_mode_frequency(mode_ts, freqs_hz, opt.decay, dt, opt.n_atoms);
-fprintf('Step 4: done in %.1f s; unexplained signal after %d atoms = %.1f%%\n', ...
-    toc, opt.n_atoms, omp_result.unexplained(end));
+[~, order, unexplained, weights, ~, Dict] = spacetime_decomp_omp_input_freqs( ...
+    mode_ts, eye(opt.n_modes), opt.n_atoms, opt.freqs, opt.decay);
+fprintf('OMP: %.1f%% unexplained after %d atoms\n', unexplained(end), opt.n_atoms);
 
-save(cfg.omp_file, 'omp_result', 'mode_ts', 'freqs_hz', 't_ms');
-fprintf('Step 4: saved %s\n', cfg.omp_file);
+% Mode and frequency of each selected atom (dictionary: frequency outer
+% loop, mode inner loop)
+atom_mode = mod(order - 1, opt.n_modes) + 1;
+atom_freq = floor((order - 1) / opt.n_modes) + 1;
+freqs_hz = opt.freqs / (opt.n_time * dt);
+weight_matrix = zeros(opt.n_modes, numel(opt.freqs));
+weight_matrix(sub2ind(size(weight_matrix), atom_mode, atom_freq)) = abs(weights);
 
-%% Figures
-fig = plot_omp_atoms(surf, eigenmodes, omp_result, mode_ts, t_ms, freqs_hz, ...
-    cfg.plot.n_example_atoms);
+save(cfg.omp_file, 'order', 'weights', 'unexplained', 'atom_mode', 'atom_freq', ...
+    'freqs_hz', 'weight_matrix', 'mode_ts', 't_ms');
+
+%% Figure 1: the first atoms, with their time course against the mode's
+n = cfg.plot.n_atoms;
+labels = compose('Mode %d, %g Hz', atom_mode(1:n), freqs_hz(atom_freq(1:n)).');
+line_h = 170; % px below the brains for the time courses
+[fig, ax, lay] = brain_axes_grid(2, n, labels, {'Lateral', 'Medial'}, '', line_h);
+for k = 1:n
+    mu = atom_mode(k);
+    axes(ax(1, k)); plot_brain_surface(mesh, eigenmodes(:, mu), 'lateral'); %#ok<LAXES>
+    axes(ax(2, k)); plot_brain_surface(mesh, eigenmodes(:, mu), 'medial');  %#ok<LAXES>
+
+    atom_fit = reshape(double(2 * real(Dict(:, order(k)) * weights(k))), opt.n_time, opt.n_modes);
+    x = lay.left + (k - 1) * lay.panel_w;
+    axes(fig, 'Units', 'normalized', 'Position', ...
+        [(x + 35) / lay.W, 45 / lay.H, (lay.panel_w - 45) / lay.W, (line_h - 60) / lay.H]);
+    plot(t_ms, mode_ts(mu, :), 'Color', [0.6 0.6 0.6], 'LineWidth', 1.5);
+    hold on
+    plot(t_ms, atom_fit(:, mu), 'Color', [0.70 0.09 0.17], 'LineWidth', 1.2);
+    xlim(t_ms([1 end]));
+    xlabel('Time (ms)');
+    if k == 1
+        legend({'Mode', 'Atom'}, 'Location', 'best', 'Box', 'off', 'FontSize', 8);
+    end
+    set(gca, 'FontSize', 9, 'Box', 'off');
+end
 exportgraphics(fig, fullfile(cfg.figure_dir, 'step4_omp_atoms.png'), 'Resolution', 150);
 
-fig = plot_mode_frequency_map(omp_result, freqs_hz, ...
-    sprintf('OMP atoms (%d of %d)', opt.n_atoms, numel(omp_result.atom_mode)));
-exportgraphics(fig, fullfile(cfg.figure_dir, 'step4_omp_mode_frequency.png'), 'Resolution', 150);
+%% Figure 2: atom weights for the first modes and frequencies
+n_m = cfg.plot.map_modes;
+f_keep = freqs_hz <= cfg.plot.map_max_hz;
+fig = figure('Color', 'w', 'Position', [50 50 560 420]);
+imagesc(freqs_hz(f_keep), 1:n_m, weight_matrix(1:n_m, f_keep));
+cmap = diverging_colormap(512);
+colormap(cmap(257:end, :)); % white -> red; white = not selected
+cb = colorbar;
+cb.Label.String = '|Atom weight|';
+set(gca, 'YTick', 1:n_m, 'XTick', freqs_hz(f_keep), 'TickDir', 'out', 'Box', 'off');
+xlabel('Frequency (Hz)');
+ylabel('Mode');
+exportgraphics(fig, fullfile(cfg.figure_dir, 'step4_omp_map.png'), 'Resolution', 150);
 
-fig = plot_dispersion(omp_result, eigenvalues, freqs_hz, cfg.model, ...
-    'Dispersion relation: simulation');
+%% Figure 3: dispersion relation, atoms against the model's resonance
+% Background: model transfer function |A(w,k)| (cortex_model_w_thalamus.m),
+% normalised at each wavenumber k. Atoms: colour = weight relative to the
+% strongest atom of the same mode.
+p = cfg.param;
+k_modes = sqrt(eigenvalues(1:opt.n_modes) * 1e6); % [m^-1]
+k_grid = linspace(0, 1.05 * max(k_modes), 300);
+f_grid = linspace(0, max(freqs_hz) + 4, 300).';
+w = 2*pi * f_grid;
+A = abs(p.gamma_s^2 ./ (-w.^2 - 1i*2*p.gamma_s*w + p.gamma_s^2 ...
+    + p.rs^2 * p.gamma_s^2 * k_grid.^2 - p.gamma_s^2 * p.G * exp(1i*w*p.Tau)));
+A = 0.99 * A ./ max(A, [], 1); % < 1, to stay in the grey part of the colormap
+
+rel_w = abs(weights) ./ max(weight_matrix(atom_mode, :), [], 2);
+[rel_w, id] = sort(rel_w); % strongest drawn on top
+
+fig = figure('Color', 'w', 'Position', [50 50 650 500]);
+imagesc(k_grid, f_grid, A, [0 1]);
+colormap(gca, 1 - 0.5 * gray(256));
+set(gca, 'YDir', 'normal');
+hold on
+scatter(k_modes(atom_mode(id)), freqs_hz(atom_freq(id)), 25, 1 + rel_w, 'filled');
+% One colormap for both: values 0-1 background (grey), 1-2 atoms (red)
+colormap(gca, [1 - 0.5 * gray(213); cmap(300:end, :)]);
+set(gca, 'CLim', [0 2]);
+cb = colorbar('Limits', [1 2], 'Ticks', [1 2], 'TickLabels', {'0', '1'});
+cb.Label.String = 'Atom weight (relative to strongest in its mode)';
+set(gca, 'TickDir', 'out', 'Box', 'off');
+xlabel('Wavenumber k = \surd\lambda (m^{-1})');
+ylabel('Frequency (Hz)');
 exportgraphics(fig, fullfile(cfg.figure_dir, 'step4_omp_dispersion.png'), 'Resolution', 150);
