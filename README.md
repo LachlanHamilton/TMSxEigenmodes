@@ -2,7 +2,9 @@
 
 <!-- TODO(Lachlan): paper title, authors, link -->
 
-Code for *Geometric and non-geometric contributions to cortex-wide responses following local neural perturbation*. It calculates the geometric eigenmodes of the cortex, simulates a corticothalamic wave model, decomposes cortical activity into eigenmodes, and fits mode-frequency atoms with orthogonal matching pursuit (OMP). Left hemisphere only.
+Code to run analysis used in *Geometric and non-geometric contributions to cortex-wide responses following local neural perturbation*. It calculates the geometric eigenmodes of the cortex, simulates a corticothalamic wave model, decomposes cortical activity into eigenmodes, and fits mode-frequency atoms with orthogonal matching pursuit (OMP). Left hemisphere only.
+
+This repository uses a simulation, and does not contain any empirical data. 
 
 ## Running
 
@@ -39,7 +41,7 @@ Then run steps 3 and 4. The figures below are regenerated from whatever data wer
 
 ![Mode time-series](figures/step3_mode_timeseries.png)
 
-**Step 4. OMP atoms.** Each atom is one eigenmode oscillating as a damped cosine at one frequency. The first atoms selected, with the atom's time course (red) against its mode's time-series (grey):
+**Step 4. OMP atoms.** Each atom is one eigenmode oscillating as a damped cosine at one frequency. The most strongly selected atoms are shown, with the atom's time course (red) against its mode's time-series (grey):
 
 ![OMP atoms](figures/step4_omp_atoms.png)
 
@@ -59,4 +61,4 @@ The wave model and eigenmode decomposition are adapted from James Pang (Monash U
 
 ## Citation
 
-Geometric and non-geometric contributions to cortex-wide responses following local neural perturbation, Lachlan H.W. Hamilton, Nathan J. Stevenson, James C. Pang, Sina Mansour L., Richa Phogat, Sebastien Naze, Andrew Zalesky, Michael Breakspear, Silvia Cassarotto, Timo Nieminen, Hsiang-Yuan Lin, Mario Rosanova, Luca Cocchi, James A. Roberts. 
+Geometric and non-geometric contributions to cortex-wide responses following local neural perturbation, Lachlan H.W. Hamilton, Nathan J. Stevenson, James C. Pang, Sina Mansour L., Richa Phogat, Sebastien Naze, Andrew Zalesky, Michael Breakspear, Silvia Cassarotto, Timo Nieminen, Hsiang-Yuan Lin, Mario Rosanova, Luca Cocchi, James A. Roberts. (2026)
