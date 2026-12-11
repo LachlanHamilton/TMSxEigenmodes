@@ -16,20 +16,17 @@
 % Lachlan HW Hamilton, QIMRB 2024
 
 
-
 function L = create_laplacian_from_mesh(mesh,method)
 
 if exist('method','var') ~= 1
     method = "geometric";
 end
 
-
-
 vertices = mesh.Vertices ;   % convert to mm if desired
 faces = mesh.Faces;
 Nx = size(vertices,1);
 Nf = size(faces,1);
-% L = sparse(zeros(size(vertices,1)));
+
 % Spatial connections are via the faces, dx is distance between vertices
 Ne = 6*Nf; % Total number of edges; shared edges detract, but will be 
 
@@ -56,18 +53,11 @@ end
 c = c-1; % remove last step
 v1 = v1(1:c); v2 = v2(1:c); val_dx= val_dx(1:c); % Remove unused
 
-% L = sparse(v1,v2,val_dx,Nx,Nx);
-% L = L+L'; % add both sides
-
 [E, ia] = unique([v1(:) v2(:)], 'rows');      % each directed edge once
 L = sparse(E(:,1), E(:,2), val_dx(ia), Nx, Nx);
     
-
 % Conservation of flow i.e. L will be whole
-% L(eye(size(L))==1) = 0;
-% L = L - spdiags(L,0,Nx,Nx);
-L = L - spdiags(sum(L,2),0,Nx,Nx);
 
-% L(eye(size(L))==1) = -sum(L);
+L = L - spdiags(sum(L,2),0,Nx,Nx);
 
 end

@@ -1,12 +1,14 @@
 %% STEP 3: Eigenmode decomposition of the data in cfg.data_file
 % Saves outputs/step3_mode_weights.mat and figures/step3_mode_timeseries.png
 %
-% Written by Claude Code (Opus 5.5).
+% Written by Lachlan HW Hamilton, QIMR Berghoger, 2026
+% using Claude Code (Opus 5.5) to adapt original repository.
 
 cfg = get_config();
 load(cfg.eigenmode_file, 'eigenmodes');
 load(cfg.data_file, 'data', 't');
 
+% From a given dataset, calculate the mode weights
 mode_weights = calc_eigendecomposition(double(data), eigenmodes);
 save(cfg.weights_file, 'mode_weights', 't');
 

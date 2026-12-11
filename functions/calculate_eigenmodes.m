@@ -41,34 +41,7 @@ function [eigenmodes,eigenvalues] = calculate_eigenmodes(L,N_modes,mask,do_groun
         L = L + spdiags(-sum(L,2),0,size(L,1),size(L,1));      
 
     else
-        L = L(mask,mask); % Remove regions outside the mask    
-
-        % do_conserve_energy = 0;
-        % 
-        % if do_conserve_energy == 1
-        %     % Boundary states will have sum(L) ~= 0
-        %     id_edges = find(abs(sum(L))>eps);
-        % 
-        %     % Force a re-weighing of edges to preserve energy                  
-        % 
-        %     for ii = 1:numel(id_edges)
-        %         id_edge = id_edges(ii);
-        % 
-        %         % Find value to scale up
-        %         this_row = L(id_edge,:);
-        % 
-        %         % Separate diagonal from weights
-        %         w = this_row(this_row>0); % weights
-        %         d = this_row(this_row<0); % diagonal
-        % 
-        %         scale = -d/sum(w); % Scale up weights of row and column by this
-        % 
-        %         L(id_edge,:) =  L(id_edge,:).*scale;
-        %         L(:,id_edge) = L(:,id_edge).*scale;
-        %         L(id_edge,id_edge) = d; % Put diagonal back
-        % 
-        %     end
-        % end        
+        L = L(mask,mask); % Remove regions outside the mask       
 
     end
  

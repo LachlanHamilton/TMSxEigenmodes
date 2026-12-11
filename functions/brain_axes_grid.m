@@ -21,7 +21,7 @@ function [fig, ax, layout] = brain_axes_grid(n_rows, n_cols, col_labels, row_lab
 %   layout - struct of pixel sizes, to position extra axes:
 %            .W, .H (figure), .left, .panel_w, .extra_bottom
 %
-% Written by Claude Code (Opus 5.5).
+% Written by Claude Code (Opus 5.5) 2026.
 
 if nargin < 6; extra_bottom_px = 0; end
 

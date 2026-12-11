@@ -2,7 +2,7 @@
 
 <!-- TODO(Lachlan): paper title, authors, link -->
 
-Code for *[paper title]*. It calculates the geometric eigenmodes of the cortex, simulates a corticothalamic wave model, decomposes cortical activity into eigenmodes, and fits mode-frequency atoms with orthogonal matching pursuit (OMP). Left hemisphere only.
+Code for *Geometric and non-geometric contributions to cortex-wide responses following local neural perturbation*. It calculates the geometric eigenmodes of the cortex, simulates a corticothalamic wave model, decomposes cortical activity into eigenmodes, and fits mode-frequency atoms with orthogonal matching pursuit (OMP). Left hemisphere only.
 
 ## Running
 
@@ -47,7 +47,7 @@ The weight of every selected atom for the first modes and frequencies. A mode ca
 
 ![Mode-frequency map](figures/step4_omp_map.png)
 
-The dispersion relation: every selected atom placed at its mode's wavenumber (k = √λ) and its frequency, coloured by its weight relative to the strongest atom of the same mode. The grey background is the model's response at each wavenumber, with its resonance as the dark ridge.
+The dispersion relation: every selected atom placed at its mode's wavenumber (k = √λ) and its frequency, coloured by its weight relative to the strongest atom of the same mode. The grey background is the model's expected response at each wavenumber, with its resonance as the dark ridge.
 
 ![Dispersion relation](figures/step4_omp_dispersion.png)
 
@@ -55,8 +55,8 @@ The dispersion relation: every selected atom placed at its mode's wavenumber (k 
 
 `data/fsLR_32k_lh_surface.mat` holds the vertices and faces of the HCP S1200 group-average left white surface (`S1200.L.white_MSMAll.32k_fs_LR.surf.gii`, read with the [GIFTI toolbox](https://github.com/gllmflndn/gifti)) and its medial-wall mask, both from Pang et al. (2023), Nature 618, 566–574 (https://github.com/NSBLab/BrainEigenmodes). Data were provided in part by the Human Connectome Project, WU-Minn Consortium (Principal Investigators: David Van Essen and Kamil Ugurbil; 1U54MH091657), funded by the 16 NIH Institutes and Centers that support the NIH Blueprint for Neuroscience Research, and by the McDonnell Center for Systems Neuroscience at Washington University.
 
-The wave model and eigenmode decomposition are adapted from James Pang (Monash University), and the OMP from Nathan Stevenson (QIMR Berghofer).
+The wave model and eigenmode decomposition are adapted from James Pang (Monash University), and the OMP written by co-author Nathan Stevenson (QIMR Berghofer).
 
 ## Citation
 
-<!-- TODO(Lachlan): citation -->
+Geometric and non-geometric contributions to cortex-wide responses following local neural perturbation, Lachlan H.W. Hamilton, Nathan J. Stevenson, James C. Pang, Sina Mansour L., Richa Phogat, Sebastien Naze, Andrew Zalesky, Michael Breakspear, Silvia Cassarotto, Timo Nieminen, Hsiang-Yuan Lin, Mario Rosanova, Luca Cocchi, James A. Roberts. 

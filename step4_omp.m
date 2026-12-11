@@ -2,19 +2,21 @@
 % Saves outputs/step4_omp.mat and figures/step4_omp_atoms.png,
 % figures/step4_omp_map.png, figures/step4_omp_dispersion.png
 %
-% Written by Claude Code (Opus 5.5).
+% Written by Lachlan HW Hamilton, QIMR Berghoger, 2026
+% using Claude Code (Opus 5.5) to adapt original repository.
 
 cfg = get_config();
 opt = cfg.omp;
 load(cfg.eigenmode_file, 'eigenmodes', 'eigenvalues', 'mesh');
 load(cfg.weights_file, 'mode_weights', 't');
 
-% OMP window
+% OMP window for each time-step
 dt = t(2) - t(1);
 i0 = find(t >= opt.t_start, 1);
 mode_ts = mode_weights(1:opt.n_modes, i0:(i0 + opt.n_time - 1));
 t_ms = (0:opt.n_time-1) * dt * 1e3;
 
+% Perform OMP on the mode time-series
 [~, order, unexplained, weights, ~, Dict] = spacetime_decomp_omp_input_freqs( ...
     mode_ts, eye(opt.n_modes), opt.n_atoms, opt.freqs, opt.decay);
 fprintf('OMP: %.1f%% unexplained after %d atoms\n', unexplained(end), opt.n_atoms);
@@ -30,7 +32,7 @@ weight_matrix(sub2ind(size(weight_matrix), atom_mode, atom_freq)) = abs(weights)
 save(cfg.omp_file, 'order', 'weights', 'unexplained', 'atom_mode', 'atom_freq', ...
     'freqs_hz', 'weight_matrix', 'mode_ts', 't_ms');
 
-%% Figure 1: the first atoms, with their time course against the mode's
+%% Figure 1: illustration of the first atoms, with their time course against the mode's
 n = cfg.plot.n_atoms;
 labels = compose('Mode %d, %g Hz', atom_mode(1:n), freqs_hz(atom_freq(1:n)).');
 line_h = 170; % px below the brains for the time courses

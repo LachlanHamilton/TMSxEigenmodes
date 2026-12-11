@@ -13,8 +13,8 @@ function h = plot_brain_surface(mesh, values, view_name, clim_max)
 %               Default: max(abs(values)).
 % Output:
 %   h         - handle to the patch object
-%
-% Written by Claude Code (Opus 5.5).
+
+% Written by Claude Code (Opus 5.5) 2026.
 
 if nargin < 4 || isempty(clim_max); clim_max = max(abs(values(:))); end
 

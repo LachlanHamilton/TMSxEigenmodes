@@ -42,10 +42,10 @@ cfg.param.tmax    = 0.3;     % [s]
 
 % Gaussian pulse: best fit to the occipital condition (width and centre in
 % mm); amplitude is arbitrary. Applied for 0.5 ms.
-cfg.pulse.r0    = [-9.79, -116.20, 27.36];
-cfg.pulse.width = 10.47;
-cfg.pulse.amp   = 1;
-cfg.pulse.t     = 0.5e-3;
+cfg.pulse.r0    = [-9.79, -116.20, 27.36]; % Loaction of stimulation
+cfg.pulse.width = 10.47; % Gaussian width (sigma)
+cfg.pulse.amp   = 1; % Maximum amplitude
+cfg.pulse.t     = 0.5e-3; % Duration of the pulse input
 
 %% Step 4: OMP (paper values, in the units of spacetime_decomp_omp_input_freqs)
 cfg.omp.n_modes = 75;
@@ -60,7 +60,7 @@ cfg.plot.n_eigenmodes = 8;
 cfg.plot.snapshots_ms = [5 10 20 40 80 90 150];
 cfg.plot.n_mode_ts    = 30;  % modes in the mode time-series figure
 cfg.plot.n_atoms      = 4;   % atoms shown individually
-cfg.plot.map_modes    = 10;  % modes in the mode-frequency map
+cfg.plot.map_modes    = 40;  % modes in the mode-frequency map
 cfg.plot.map_max_hz   = 40;  % highest frequency in the mode-frequency map
 
 end
